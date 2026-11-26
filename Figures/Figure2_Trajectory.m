@@ -2,35 +2,54 @@ clear
 %fpath = 'F:\LeverTask\Ephys\Analysis\M2Spikes';
 %fpath = 'F:\LeverTask\Ephys\Analysis\spksPooledwFA'
 %fpath = 'D:\M1_GSP';
-fpath = 'D:\M2SpikeData';
-file = dir(fullfile(fpath,'*.mat'));
-M1Dynamics = struct();
-
-for fileNum = 1:length(file)
-    disp(['File number: ' num2str(fileNum)])
-    load(fullfile(file(fileNum).folder,file(fileNum).name))
-    Spikes = makeSpikeGPFA(Spikes);
-    Spikes.GPFA.HitMiss.dat = [Spikes.GPFA.hit.dat,Spikes.GPFA.miss.dat];
-    for n = 1:IntanBehaviour.nCueHit%+1:length(Spikes.GPFA.BaselineOpto.dat) %fix trials
-        Spikes.GPFA.HitMiss.dat(n).trialId = n;
+% fpath = 'D:\M2SpikeData';
+% file = dir(fullfile(fpath,'*.mat'));
+clear
+redo = 1;
+if redo==1
+    files = dir(fullfile('Y:\Hammad\Ephys\LeverTask\Data_for_Figures\M1_GSP','*.mat'));
+    M2neuralDynamics = struct();
+    for fileNum = 1:length(files)
+        disp(['File number: ' num2str(fileNum)])
+        load(fullfile(files(fileNum).folder,files(fileNum).name))
+        try
+        Spikes = makeSpikeGPFA(Spikes);
+        Spikes.GPFA.HitMiss.dat = [Spikes.GPFA.hit.dat,Spikes.GPFA.miss.dat];
+        for n = length(Spikes.GPFA.hit.dat)+1:length(Spikes.GPFA.HitMiss.dat) %fix trials
+            Spikes.GPFA.HitMiss.dat(n).trialId = n;
+        end
+        Spikes.GPFA.MIHitFA.dat = [Spikes.GPFA.MIHit.dat,Spikes.GPFA.MIFA.dat];
+        for n = length(IntanBehaviour.MIHitTrace)+1:length(Spikes.GPFA.MIHitFA.dat) %fix trials
+            Spikes.GPFA.MIHitFA.dat(n).trialId = n;
+        end
+        addpath(genpath('C:\Users\khan332\Documents\GitHub\NeuralTraj'));
+        addpath(genpath('mat_results'));
+        if exist('mat_results','dir'),rmdir('mat_results','s'),end
+        [Spikes.GPFA.resultHit,Spikes.GPFA.seqTrainHit] = gpfaAnalysis(Spikes.GPFA.hit.dat,1); %Run index
+        [Spikes.GPFA.resultMiss,Spikes.GPFA.seqTrainMiss] = gpfaAnalysis(Spikes.GPFA.miss.dat,2); %Run index
+        [Spikes.GPFA.resultMIHit,Spikes.GPFA.seqTrainMIHit] = gpfaAnalysis(Spikes.GPFA.MIHit.dat,3); %Run index
+        [Spikes.GPFA.resultMIFA,Spikes.GPFA.seqTrainMIFA] = gpfaAnalysis(Spikes.GPFA.MIFA.dat,4); %Run index
+        [Spikes.GPFA.resultHitMiss,Spikes.GPFA.seqTrainHitMiss] = gpfaAnalysis(Spikes.GPFA.HitMiss.dat,5); %Run index
+        [Spikes.GPFA.resultMIHitFA,Spikes.GPFA.seqTrainMIHitFA] = gpfaAnalysis(Spikes.GPFA.MIHitFA.dat,6); %Run index
+        M2neuralDynamics(fileNum).fname = files(fileNum).name;
+        M2neuralDynamics(fileNum).IntanBehaviour = IntanBehaviour;
+        [M2neuralDynamics(fileNum).neuralDynamics,M1waveDynamics] = neuralTrajAnalysis2(Spikes,[],IntanBehaviour);
+        catch ME
+            disp('Error getting neural dynamics')
+            continue
+        end
+        close all
     end
-    Spikes.GPFA.MIHitFA.dat = [Spikes.GPFA.MIHit.dat,Spikes.GPFA.MIFA.dat];
-    for n = length(IntanBehaviour.MIHitTrace)+1:length(Spikes.GPFA.MIHitFA.dat) %fix trials
-        Spikes.GPFA.MIHitFA.dat(n).trialId = n;
-    end
-    %%%
-    addpath(genpath('C:\Users\khan332\Documents\GitHub\NeuralTraj'));
-    addpath(genpath('mat_results'));
-    if exist('mat_results','dir'),rmdir('mat_results','s'),end
-    [Spikes.GPFA.resultHit,Spikes.GPFA.seqTrainHit] = gpfaAnalysis(Spikes.GPFA.hit.dat,1); %Run index
-    [Spikes.GPFA.resultMiss,Spikes.GPFA.seqTrainMiss] = gpfaAnalysis(Spikes.GPFA.miss.dat,2); %Run index
-    [Spikes.GPFA.resultMIHit,Spikes.GPFA.seqTrainMIHit] = gpfaAnalysis(Spikes.GPFA.MIHit.dat,3); %Run index
-    [Spikes.GPFA.resultMIFA,Spikes.GPFA.seqTrainMIFA] = gpfaAnalysis(Spikes.GPFA.MIFA.dat,4); %Run index
-    [Spikes.GPFA.resultHitMiss,Spikes.GPFA.seqTrainHitMiss] = gpfaAnalysis(Spikes.GPFA.HitMiss.dat,5); %Run index
-    [Spikes.GPFA.resultMIHitFA,Spikes.GPFA.seqTrainMIHitFA] = gpfaAnalysis(Spikes.GPFA.MIHitFA.dat,6); %Run index
-    close all
-    [M1Dynamics(fileNum).neuralDynamics,waveDynamics] = neuralTrajAnalysis2(Spikes,[],IntanBehaviour);
-    M1Dynamics(fileNum).filename = file(fileNum).name;
+    fpath = 'Y:\Hammad\Ephys\LeverTask\Data_for_Figures\TrajectoryDynamics';
+    sessionName = [fpath,'\','M2DynamicsPooledRTv2.mat'];
+    save(sessionName,"M2neuralDynamics","fileNum","files","-v7.3"); %,"betaWaves","thetaWaves","gammaWaves",
+    clear
+    disp('Loading processed data...')
+    load('Y:\Hammad\Ephys\LeverTask\Data_for_Figures\TrajectoryDynamics\M2DynamicsPooledRTv2.mat')
+else
+    fprintf('Loading processed data...')
+    load('Y:\Hammad\Ephys\LeverTask\Data_for_Figures\TrajectoryDynamics\M2DynamicsPooledRTv2.mat')
+    fprintf('done\n')
 end
 %% Trajectory Speed analysis
 % Plot speed over time, highlighting different states
@@ -38,9 +57,9 @@ if ~exist('M1Dynamics','var') && ~exist('M2Dynamics','var')
     load('D:\TrajectoryDynamics\M1Dynamics.mat');
     load('D:\TrajectoryDynamics\M2Dynamics.mat');
 end
-
-dynamics = M2Dynamics;
-dimension = 2;
+%%
+dynamics = M2neuralDynamics;
+dimension = 1;
 speedTot = [];
 for n = 1:length(dynamics)
 speed_data = dynamics(n).neuralDynamics.hit.speed;
@@ -73,6 +92,7 @@ speed_data = dynamics(n).neuralDynamics.miss.speed;
 rt(n) = dynamics(n).neuralDynamics.mreactionTime  ;
 speedTot{n} = squeeze(speed_data.speed(dimension,2:end,:));
 end
+rt(rt<10) = [];
 speedTot = horzcat(speedTot{:});
 
 plot(time(2:end),mean(speedTot,2),'color',colors(2,:),'linewidth',2),hold on
@@ -80,10 +100,10 @@ plot(time(2:end),mean(speedTot,2)+std(speedTot,[],2)/sqrt(size(speedTot,2)),'col
 plot(time(2:end),mean(speedTot,2)-std(speedTot,[],2)/sqrt(size(speedTot,2)),'color',colors(2,:),'linewidth',2)
 
 xline((75-75)*20, '--r', 'Cue');
-xline((mean(rt)-80)*20, '--g', 'Movement Start');
+xline((mean(rt)-75)*20, '--g', 'Movement Start');
 xlabel('Time (s)');
 ylabel('Average Speed');
-box off,set(gca,'tickdir','out','fontsize',14),axis square,xlim([-500 1500]),ylim([0.01 0.05])
+box off,set(gca,'tickdir','out','fontsize',14),axis square,xlim([-500 1500]),ylim([0.01 0.1])
 
 speedTot = [];
 for n = 1:length(dynamics)
@@ -118,7 +138,7 @@ xline((75-75)*20, '--r', 'Movement Start');
 xline((80-mean(rt))*20, '--g', 'Cue');
 xlabel('Time (s)');
 ylabel('Average Speed');
-box off,set(gca,'tickdir','out','fontsize',14),axis square,xlim([-500 1500]),ylim([0.01 0.05])
+box off,set(gca,'tickdir','out','fontsize',14),axis square,xlim([-500 1500]),ylim([0.015 0.05])
 
 
 %%
@@ -209,3 +229,78 @@ box off,set(gca,'tickdir','out','fontsize',14),axis square
 ylabel('Trajectory Deviation')
 [p,t,stats] = anova1(temp)
 c = multcompare(stats)
+%% Neural Trajectory difference
+dynamics = M1neuralDynamics;
+dimension = 1;
+simTot = [];
+for n = 1:length(dynamics)
+sim_data = dynamics(n).neuralDynamics_unbalanced.neuralDiffhitmiss;  
+simTot{n} = squeeze(sim_data(:,dimension));
+end
+simTot = horzcat(simTot{:});
+
+
+colors = [0 0.4470 0.7410;0.75 0.75 0.75;190/255 30/255 45/255];
+time = -1499:20:1500;
+figure;
+plot(time(2:end),mean(simTot,2),'color',colors(1,:),'linewidth',2),hold on
+plot(time(2:end),mean(simTot,2)+std(simTot,[],2)/sqrt(size(simTot,2)),'color',colors(1,:),'linewidth',2)
+plot(time(2:end),mean(simTot,2)-std(simTot,[],2)/sqrt(size(simTot,2)),'color',colors(1,:),'linewidth',2)
+hold on;
+
+dimension = 1;
+simTot = [];
+for n = 1:length(dynamics)
+sim_data = dynamics(n).neuralDynamics_rebalanced.neuralDiffhitmiss;  
+simTot{n} = squeeze(sim_data(:,dimension));
+end
+simTot = horzcat(simTot{:});
+
+
+colors = [0 0.4470 0.7410;0.75 0.75 0.75;190/255 30/255 45/255];
+time = -1499:20:1500;
+plot(time(2:end),mean(simTot,2),'color',colors(2,:),'linewidth',2),hold on
+plot(time(2:end),mean(simTot,2)+std(simTot,[],2)/sqrt(size(simTot,2)),'color',colors(2,:),'linewidth',2)
+plot(time(2:end),mean(simTot,2)-std(simTot,[],2)/sqrt(size(simTot,2)),'color',colors(2,:),'linewidth',2)
+hold on;
+
+xlabel('Time (s)');
+ylabel('Average Speed');
+box off,set(gca,'tickdir','out','fontsize',14),axis square,xlim([-500 1500])%,ylim([-0.01 0.03
+%%
+dynamics = M1neuralDynamics;
+dimension = 1;
+simTot = [];
+for n = 1:length(dynamics)
+sim_data = dynamics(n).neuralDynamics_unbalanced.neuralDiffMI;  
+simTot{n} = squeeze(sim_data(:,dimension));
+end
+simTot = horzcat(simTot{:});
+
+
+colors = [0 0.4470 0.7410;0.75 0.75 0.75;190/255 30/255 45/255];
+time = -1499:20:1500;
+figure;
+plot(time(2:end),mean(simTot,2),'color',colors(1,:),'linewidth',2),hold on
+plot(time(2:end),mean(simTot,2)+std(simTot,[],2)/sqrt(size(simTot,2)),'color',colors(1,:),'linewidth',2)
+plot(time(2:end),mean(simTot,2)-std(simTot,[],2)/sqrt(size(simTot,2)),'color',colors(1,:),'linewidth',2)
+hold on;
+
+simTot = [];
+for n = 1:length(dynamics)
+sim_data = dynamics(n).neuralDynamics_rebalanced.neuralDiffMI;  
+simTot{n} = squeeze(sim_data(:,dimension));
+end
+simTot = horzcat(simTot{:});
+
+
+colors = [0 0.4470 0.7410;0.75 0.75 0.75;190/255 30/255 45/255];
+time = -1499:20:1500;
+plot(time(2:end),mean(simTot,2),'color',colors(2,:),'linewidth',2),hold on
+plot(time(2:end),mean(simTot,2)+std(simTot,[],2)/sqrt(size(simTot,2)),'color',colors(2,:),'linewidth',2)
+plot(time(2:end),mean(simTot,2)-std(simTot,[],2)/sqrt(size(simTot,2)),'color',colors(2,:),'linewidth',2)
+hold on;
+
+xlabel('Time (s)');
+ylabel('Average Speed');
+box off,set(gca,'tickdir','out','fontsize',14),axis square,xlim([-500 1500])%,ylim([-0.01 0.03])

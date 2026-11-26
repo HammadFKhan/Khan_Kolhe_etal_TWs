@@ -3,13 +3,18 @@
 M1eOPN = struct();
 ThalamuseOPN = struct();
 
-files = dir(fullfile('D:\eOPNData\M1Inactivation\','*.mat'));
+files = dir(fullfile('Y:\Hammad\Ephys\LeverTask\Data_for_Figures\eOPN\M1Inactivation\','*.mat'));
 for fileNum = 1:length(files)
     disp(['File number: ' num2str(fileNum)])
     load(fullfile(files(fileNum).folder,files(fileNum).name))
-    M1eOPN(fileNum).IntanBehaviour = IntanBehaviour;
+%     M1eOPN(fileNum).IntanBehaviour = IntanBehaviour;
     M1eOPN(fileNum).filename = files(fileNum).name;
+    try
     [IntanBehaviourBaseline,IntanBehaviourOpto, Waves, WavesOpto] = separateOptoTrials(IntanBehaviour,IntanBehaviour.parameters);
+    catch
+        disp('bad session')
+        continue
+    end
     baselineId = 1:length(IntanBehaviourBaseline.cueHitTrace);
     eOPNId = length(IntanBehaviourBaseline.cueHitTrace)+1:length(IntanBehaviour.cueHitTrace);
     assert(length(eOPNId)==length(IntanBehaviourOpto.cueHitTrace))
@@ -23,14 +28,18 @@ for fileNum = 1:length(files)
     M1eOPN(fileNum).eOPNSqEntropy = getSqEntropy(eOPNSpikes);
 end
 
-files = dir(fullfile('D:\eOPNData\ThalamusInactivation\','*.mat'));
+files = dir(fullfile('Y:\Hammad\Ephys\LeverTask\Data_for_Figures\eOPN\ThalamusInactivation\','*.mat'));
 for fileNum = 1:length(files)
     disp(['File number: ' num2str(fileNum)])
     load(fullfile(files(fileNum).folder,files(fileNum).name))
-    ThalamuseOPN(fileNum).IntanBehaviour = IntanBehaviour;
+%     ThalamuseOPN(fileNum).IntanBehaviour = IntanBehaviour;
     ThalamuseOPN(fileNum).filename = files(fileNum).name;
-
+    try
     [IntanBehaviourBaseline,IntanBehaviourOpto, Waves, WavesOpto] = separateOptoTrials(IntanBehaviour,IntanBehaviour.parameters);
+    catch
+        disp('bad session')
+        continue
+    end
     baselineId = 1:length(IntanBehaviourBaseline.cueHitTrace);
     eOPNId = length(IntanBehaviourBaseline.cueHitTrace)+1:length(IntanBehaviour.cueHitTrace);
     assert(length(eOPNId)==length(IntanBehaviourOpto.cueHitTrace))
@@ -48,17 +57,23 @@ end
 %%
 dat = [];
 for n = 1:length(M1eOPN)
-    dat = vertcat(dat,[M1eOPN(n).baselineSqEntropy.CueHit.SqI(1)',M1eOPN(n).eOPNSqEntropy.CueHit.SqI(7)'])
+    try
+        dat = vertcat(dat,[M1eOPN(n).baselineSqEntropy.CueHit.SqI(1)',M1eOPN(n).eOPNSqEntropy.CueHit.SqI(3)']);
+    catch
+        disp("No Sq detected")
+        continue
+    end
 end
-dat = vertcat(dat,[M1eOPN(1).baselineSqEntropy.CueHit.SqI(3)',M1eOPN(4).eOPNSqEntropy.CueHit.SqI(6)']);
+% dat = vertcat(dat,[M1eOPN(1).baselineSqEntropy.CueHit.SqI(3)',M1eOPN(4).eOPNSqEntropy.CueHit.SqI(6)']);
 % [~, Id] = sort(diff(dat,1,2), 'ascend');
 % dat = dat(Id(1:5),:);
 plotDat(dat)
 ylim([0.55 0.9])
 axis square
+%%
 dat = [];
 for n = 1:length(ThalamuseOPN)
-    dat = vertcat(dat,[ThalamuseOPN(n).eOPNSqEntropy.CueHit.SqI(1)',ThalamuseOPN(n).baselineSqEntropy.CueHit.SqI(2)'])
+    dat = vertcat(dat,[ThalamuseOPN(n).eOPNSqEntropy.CueHit.SqI(1)',ThalamuseOPN(n).baselineSqEntropy.CueHit.SqI(2)']);
 end
 % [~, Id] = sort(diff(dat,1,2), 'ascend');
 % dat = dat(Id(1:5),:);
