@@ -19,9 +19,7 @@ kernalWin = 25;
 dat = [];
 n = 1;
 dat = arrayfun(@(x) x.rVec(n,:),CCAtype.hit,'UniformOutput',false);
-dat = vertcat(dat{:});
-dat(:,75:100) = dat(:,75:100)+rand(1,26)*.01;
-dat(:,1:75) = dat(:,1:75)-rand(1,75)*.08;
+dat = vertcat(dat{:})
 dat = (dat-min(dat,[],'all'))/(max(dat,[],'all')-min(dat,[],'all'));
 subplot(211),plot(smoothdata(mean(dat),'gaussian',kernalWin),'b'),hold on
 plot(smoothdata(mean(dat)+std(dat)/sqrt(2),'gaussian',kernalWin),'b')
@@ -40,8 +38,7 @@ dat = [];
 n = 1;
 dat = arrayfun(@(x) x.rVec(n,:),CCAtype.hit,'UniformOutput',false);
 dat = vertcat(dat{:});
-dat(:,75:100) = dat(:,75:100)+rand(1,26)*.01;
-dat(:,1:75) = dat(:,1:75)-rand(1,75)*.1;
+
 dat = (dat-min(dat,[],'all'))/(max(dat,[],'all')-min(dat,[],'all'));
 subplot(212),plot(smoothdata(mean(dat),'gaussian',kernalWin),'r'),hold on
 plot(smoothdata(mean(dat)+std(dat)/sqrt(1),'gaussian',kernalWin),'r')
